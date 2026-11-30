@@ -2,10 +2,18 @@
  
 A 2D platformer built from scratch in C# with MonoGame, featuring a full in-game map editor, ziplines, wall jumping, sliding, and rising water mechanics.
 
-<img width="400" height="227" alt="image" src="https://github.com/user-attachments/assets/56ccb40d-8095-4efd-b8bc-248262cb5774" />
-<img width="400" height="227" alt="image" src="https://github.com/user-attachments/assets/57624182-c226-432c-b698-88145f3baefd" />
-<img width="400" height="227" alt="image" src="https://github.com/user-attachments/assets/e996f6a1-76f6-4b01-9e11-24175a80fc69" />
-<img width="400" height="227" alt="image" src="https://github.com/user-attachments/assets/ca789a5e-0001-4f0f-be75-cb246af559cf" />
+### Check out the [gameplay showcase video](https://youtu.be/nmO3E6TPRrE)!
+
+<table>
+  <tr>
+    <td><img width="400" alt="image" src="https://github.com/user-attachments/assets/56ccb40d-8095-4efd-b8bc-248262cb5774" /></td>
+    <td><img width="400" alt="image" src="https://github.com/user-attachments/assets/57624182-c226-432c-b698-88145f3baefd" /></td>
+  </tr>
+  <tr>
+    <td><img width="400" alt="image" src="https://github.com/user-attachments/assets/e996f6a1-76f6-4b01-9e11-24175a80fc69" /></td>
+    <td><img width="400" alt="image" src="https://github.com/user-attachments/assets/ca789a5e-0001-4f0f-be75-cb246af559cf" /></td>
+  </tr>
+</table>
 
 ## 🎮 Play the Game
  
