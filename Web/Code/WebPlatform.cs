@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.JSInterop;
@@ -33,14 +32,14 @@ static class WebPlatform
     public static int PageHeight { get; set; }
 
     /// <summary>
-    /// Downloads the game files into the in-memory file system and restores the player's saved files
+    /// Unpacks the downloaded game files into the in-memory file system and restores the player's saved files
     /// </summary>
-    public static async Task Initialize(IJSInProcessRuntime jsRuntime, HttpClient http)
+    public static async Task Initialize(IJSInProcessRuntime jsRuntime)
     {
         js = jsRuntime;
 
-        using (Stream bundle = await http.GetStreamAsync("game.zip"))
-        using (ZipArchive zip = new ZipArchive(bundle))
+        byte[] files = await js.InvokeAsync<byte[]>("tidebreak.getFiles");
+        using (ZipArchive zip = new ZipArchive(new MemoryStream(files)))
         {
             zip.ExtractToDirectory("/", true);
         }

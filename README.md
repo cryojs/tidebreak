@@ -17,6 +17,10 @@ A 2D platformer built from scratch in C# with MonoGame, featuring a full in-game
 
 ## 🎮 Play the Game
  
+**[Play in your browser →](https://tidebreak-beta.vercel.app/)**
+ 
+Or get the Windows version:
+ 
 **[Download the latest Windows build from Releases →](https://github.com/CryoJS/tidebreak/releases/latest)**
  
 1. Go to the [Releases page](https://github.com/CryoJS/tidebreak/releases)

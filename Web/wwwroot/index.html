@@ -10,20 +10,56 @@
         #theCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: none !important; touch-action: none; }
         #status { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #0b1d2e; color: #fff; font: 20px monospace; padding: 24px; }
         #status h1 { font-size: 48px; margin: 0 0 12px; }
+        #bar { width: 300px; height: 16px; margin: 20px auto 0; border: 3px solid #fff; padding: 3px; }
+        #fill { width: 0; height: 100%; background: #2196e3; }
         #blazor-error-ui { display: none; }
     </style>
 </head>
 <body>
     <div id="app"></div>
-    <div id="status"><h1>TIDEBREAK</h1><div id="message">Loading...</div></div>
+    <div id="status"><h1>TIDEBREAK</h1><div id="message">Loading...</div><div id="bar"><div id="fill"></div></div></div>
     <div id="blazor-error-ui"></div>
 
     <script>
         const statusBox = document.getElementById('status');
         const message = document.getElementById('message');
 
+        const bar = document.getElementById('bar');
+
+        // Download the game files at the same time as the engine
+        let filesLoaded = 0;
+        async function downloadFiles() {
+            const response = await fetch('game.zip');
+            if (!response.ok) throw new Error(`game.zip: ${response.status}`);
+
+            const size = Number(response.headers.get('Content-Length'));
+            const chunks = [];
+            let received = 0;
+            for (const reader = response.body.getReader(); ;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                received += value.length;
+                if (size) filesLoaded = Math.min(received / size, 1);
+            }
+            filesLoaded = 1;
+            return new Uint8Array(await new Blob(chunks).arrayBuffer());
+        }
+        const files = downloadFiles();
+        files.catch(fail);
+
+        // The game files are about two thirds of the download, Blazor keeps track of the rest
+        const progressTimer = setInterval(() => {
+            const engineLoaded = (parseFloat(document.documentElement.style.getPropertyValue('--blazor-load-percentage')) || 0) / 100;
+            const percent = Math.floor((filesLoaded * 0.65 + engineLoaded * 0.35) * 100);
+            document.getElementById('fill').style.width = percent + '%';
+            message.textContent = `Loading... ${percent}%`;
+        }, 100);
+
         function fail(error) {
             console.error(error);
+            clearInterval(progressTimer);
+            bar.style.display = 'none';
             message.textContent = 'Something went wrong. Reload the page to try again.';
             statusBox.style.display = '';
         }
@@ -48,6 +84,7 @@
 
         window.tidebreak = {
             music,
+            getFiles: () => files,
             start(host) {
                 const canvas = document.getElementById('theCanvas');
                 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -63,6 +100,8 @@
                 }
 
                 // Browsers only allow sound after a click, so start the game with one
+                clearInterval(progressTimer);
+                bar.style.display = 'none';
                 message.textContent = 'Click to play';
                 statusBox.style.cursor = 'pointer';
                 statusBox.addEventListener('click', () => {
