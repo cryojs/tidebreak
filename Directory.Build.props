@@ -1,0 +1,6 @@
+<Project>
+  <!-- Keeps the browser version's files (Web/) out of the desktop build -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Web/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <!-- Browser build of Tidebreak: compiles the same game code as ../Tidebreak.csproj against KNI -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Tidebreak</RootNamespace>
+    <AssemblyName>Tidebreak.Web</AssemblyName>
+    <DefineConstants>$(DefineConstants);BLAZORGL</DefineConstants>
+    <KniPlatform>BlazorGL</KniPlatform>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Only trim the .NET libraries. Gum creates UI objects through reflection, so trimming it would remove code it needs -->
+    <TrimMode>partial</TrimMode>
+    <!-- Compile the C# to native WebAssembly. Without this it runs in an interpreter, which is several times slower -->
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release' and '$(FastBuild)' != 'true'">true</RunAOTCompilation>
+    <!-- The prebuilt browser shader from Gum.Shapes.KNI is packed below instead -->
+    <SkipAposShapeContent>true</SkipAposShapeContent>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <BundleFile>$(MSBuildProjectDirectory)/wwwroot/game.zip</BundleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Code/**/*.cs" />
+    <!-- The original game code, used as is (Code/Program.cs replaces ../Program.cs) -->
+    <Compile Include="../*.cs" Exclude="../Program.cs" LinkBase="Game" />
+    <Compile Include="../Screens/**/*.cs" LinkBase="Game/Screens" />
+    <Compile Include="../Components/**/*.cs" LinkBase="Game/Components" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Gum.Expressions is left out: the game never uses it, and it brings along the whole C# compiler -->
+    <PackageReference Include="Gum.KNI" Version="2026.5.8.1" />
+    <PackageReference Include="Gum.Shapes.KNI" Version="2026.5.8.1" GeneratePathProperty="true" />
+    <PackageReference Include="nkast.Xna.Framework" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Content" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Graphics" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Audio" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Media" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Input" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Game" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Devices" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.Storage" Version="4.3.9001" />
+    <PackageReference Include="nkast.Xna.Framework.XR" Version="4.3.9001" />
+    <PackageReference Include="nkast.Kni.Platform.Blazor.GL" Version="4.3.9001" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.29" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.29" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Gum reads its files with the XML serializer, which also works through reflection -->
+    <TrimmerRootAssembly Include="System.Private.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="MonoGameFacade/MonoGame.Framework.csproj" />
+    <Reference Include="GameUtility">
+      <HintPath>../GameUtility.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../Icon.ico" Link="wwwroot/favicon.ico" />
+    <Content Remove="wwwroot/game.zip" />
+    <Content Include="wwwroot/game.zip" />
+  </ItemGroup>
+  <!-- Pack images, sound effects, UI and default maps into one download -->
+  <ItemGroup>
+    <BundleInput Include="../Content/Images/**/*.png;../Content/Audio/**/*.wav;../Content/Gum/**/*.*" Exclude="../Content/Gum/**/*.ttf;../Content/Gum/**/*.bmfc;../Content/Gum/**/.*" />
+    <MapInput Include="DefaultMaps/*.txt" />
+  </ItemGroup>
+  <Target Name="BuildGameBundle" BeforeTargets="ResolveStaticWebAssetsInputs;AssignTargetPaths;BeforeBuild" Inputs="@(BundleInput);@(MapInput);$(MSBuildProjectFile)" Outputs="$(BundleFile)">
+    <PropertyGroup><BundleDir>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)bundle/</BundleDir></PropertyGroup>
+    <RemoveDir Directories="$(BundleDir)" />
+    <Copy SourceFiles="@(BundleInput)" DestinationFiles="@(BundleInput->'$(BundleDir)Content/$([System.String]::Copy('%(FullPath)').Substring($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../Content/').Length)))')" />
+    <Copy SourceFiles="@(MapInput)" DestinationFolder="$(BundleDir)" />
+    <Copy SourceFiles="$(PkgGum_Shapes_KNI)/buildTransitive/Content/BlazorGL/apos-shapes.xnb" DestinationFolder="$(BundleDir)Content" />
+    <ZipDirectory SourceDirectory="$(BundleDir)" DestinationFile="$(BundleFile)" Overwrite="true" />
+  </Target>
+  <!-- Only compile what runs every frame. Compiling every library too would make the site too big for free hosting -->
+  <ItemGroup>
+    <NativeAssembly Include="Tidebreak.Web;GameUtility;Kni.Platform;KniGum;KniGumShapes;GumCommon;FlatRedBall.InterpolationCore;Apos.Shapes.KNI;StbImageSharp" />
+    <NativeAssembly Include="Xna.Framework;Xna.Framework.Game;Xna.Framework.Graphics;Xna.Framework.Content;Xna.Framework.Input;Xna.Framework.Audio" />
+    <NativeAssembly Include="nkast.Wasm.JSInterop;nkast.Wasm.Dom;nkast.Wasm.Canvas;nkast.Wasm.Audio;Microsoft.JSInterop;Microsoft.JSInterop.WebAssembly" />
+    <NativeAssembly Include="System.Private.CoreLib;System.Collections;System.Linq;System.ObjectModel;System.Runtime.InteropServices.JavaScript" />
+  </ItemGroup>
+  <Target Name="ChooseNativeAssemblies" BeforeTargets="_WasmAotCompileApp" Condition="'$(RunAOTCompilation)' == 'true'">
+    <ItemGroup>
+      <_AssemblyName Include="@(_WasmAssembliesInternal->'%(Filename)')" />
+      <_AssemblyName Remove="@(NativeAssembly)" />
+      <_AOT_InternalForceInterpretAssemblies Include="@(_AssemblyName->'%(Identity).dll')" />
+    </ItemGroup>
+    <Message Importance="high" Text="Compiling @(NativeAssembly->Count()) assemblies, leaving @(_AssemblyName->Count()) interpreted" />
+  </Target>
+</Project>

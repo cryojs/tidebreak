@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tidebreak</title>
+    <base href="./">
+    <style>
+        html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+        #theCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: none !important; touch-action: none; }
+        #status { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #0b1d2e; color: #fff; font: 20px monospace; padding: 24px; }
+        #status h1 { font-size: 48px; margin: 0 0 12px; }
+        #blazor-error-ui { display: none; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <div id="status"><h1>TIDEBREAK</h1><div id="message">Loading...</div></div>
+    <div id="blazor-error-ui"></div>
+
+    <script>
+        const statusBox = document.getElementById('status');
+        const message = document.getElementById('message');
+
+        function fail(error) {
+            console.error(error);
+            message.textContent = 'Something went wrong. Reload the page to try again.';
+            statusBox.style.display = '';
+        }
+
+        // Plays one song at a time, streaming it from the website
+        const audio = new Audio();
+        const startAudio = () => audio.play().catch(error => { if (error.name !== 'AbortError') console.warn(error); });
+        const music = {
+            play(url, position) {
+                if (audio.getAttribute('src') !== url) audio.src = url;
+                audio.currentTime = position;
+                startAudio();
+            },
+            pause() { audio.pause(); },
+            resume() { startAudio(); },
+            setVolume(volume) { audio.volume = volume; },
+            setLoop(loop) { audio.loop = loop; },
+            position: () => audio.currentTime,
+            // The length is only known once the song starts loading
+            duration: url => audio.getAttribute('src') === url && isFinite(audio.duration) ? audio.duration : 3600
+        };
+
+        window.tidebreak = {
+            music,
+            start(host) {
+                const canvas = document.getElementById('theCanvas');
+                canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+                function tick(time) {
+                    const width = Math.max(innerWidth, 1), height = Math.max(innerHeight, 1);
+                    if (canvas.width !== width) canvas.width = width;
+                    if (canvas.height !== height) canvas.height = height;
+
+                    try { host.invokeMethod('Tick', time, width, height); }
+                    catch (error) { return fail(error); }
+                    requestAnimationFrame(tick);
+                }
+
+                // Browsers only allow sound after a click, so start the game with one
+                message.textContent = 'Click to play';
+                statusBox.style.cursor = 'pointer';
+                statusBox.addEventListener('click', () => {
+                    message.textContent = 'Starting...';
+                    // Let the message show before the game blocks the page to load
+                    setTimeout(() => {
+                        tick(performance.now());
+                        if (message.textContent === 'Starting...') statusBox.style.display = 'none';
+                    }, 50);
+                }, { once: true });
+            },
+            setFullscreen(on) {
+                if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(console.warn);
+                if (!on && document.fullscreenElement) document.exitFullscreen();
+            }
+        };
+
+        // Keep game keys from scrolling the page (also when embedded, such as on itch.io)
+        addEventListener('keydown', e => { if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+        addEventListener('wheel', e => e.preventDefault(), { passive: false });
+    </script>
+    <script src="_content/nkast.Wasm.JSInterop/js/JSObject.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Window.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Document.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Navigator.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Gamepad.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Media.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.XHR/js/XHR.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Canvas/js/Canvas.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Canvas/js/CanvasGLContext.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Audio/js/Audio.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.XR/js/XR.10.0.3.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>
